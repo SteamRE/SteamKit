@@ -3468,6 +3468,7 @@ namespace SteamKit2
 		JoinFamilyGroup = 11,
 		MarketPurchase = 12,
 		RequestRefund = 13,
+		MarketListing2 = 14,
 	}
 	public enum ECommentPermission
 	{
