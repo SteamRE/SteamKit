@@ -94,7 +94,7 @@ enum EResult
 	NotModified = 91;
 	NoMobileDevice = 92;
 	TimeNotSynced = 93;
-	SMSCodeFailed = 94;
+	SmsCodeFailed = 94;
 	AccountLimitExceeded = 95;
 	AccountActivityLimitExceeded = 96;
 	PhoneActivityLimitExceeded = 97;

@@ -50,7 +50,7 @@ namespace SteamKit2
                         3 => EOSType.Windows81, // Also Server 2012 R2
                         _ => EOSType.WinUnknown,
                     },
-                    10 when ver.Build >= 22000 => EOSType.Win11,
+                    10 when ver.Build >= 22000 => EOSType.Windows11,
                     10 => EOSType.Windows10,// Also Server 2016, Server 2019, Server 2022
                     _ => EOSType.WinUnknown,
                 },
@@ -73,7 +73,7 @@ namespace SteamKit2
                         10 => EOSType.Linux310,
                         16 => EOSType.Linux316,
                         18 => EOSType.Linux318,
-                        _ => EOSType.Linux3x,
+                        _ => EOSType.Linux3Unknown,
                     },
                     4 => ver.Minor switch
                     {
@@ -82,16 +82,16 @@ namespace SteamKit2
                         9 => EOSType.Linux49,
                         14 => EOSType.Linux414,
                         19 => EOSType.Linux419,
-                        _ => EOSType.Linux4x,
+                        _ => EOSType.Linux4Unknown,
                     },
                     5 => ver.Minor switch
                     {
                         4 => EOSType.Linux54,
                         10 => EOSType.Linux510,
-                        _ => EOSType.Linux5x,
+                        _ => EOSType.Linux5Unknown,
                     },
-                    6 => EOSType.Linux6x,
-                    7 => EOSType.Linux7x,
+                    6 => EOSType.Linux6Unknown,
+                    7 => EOSType.Linux7Unknown,
                     _ => EOSType.LinuxUnknown,
                 },
 
@@ -103,8 +103,8 @@ namespace SteamKit2
                     {
                         11 => EOSType.MacOS1011, // El Capitan
                         12 => EOSType.MacOS1012, // Sierra
-                        13 => EOSType.Macos1013, // High Sierra
-                        14 => EOSType.Macos1014, // Mojave
+                        13 => EOSType.MacOS1013, // High Sierra
+                        14 => EOSType.MacOS1014, // Mojave
                         16 => EOSType.MacOS1016,
                         17 => EOSType.MacOS1017,
                         18 => EOSType.MacOS1018,
@@ -113,10 +113,10 @@ namespace SteamKit2
                         21 => EOSType.MacOS1021,
                         22 => EOSType.MacOS1022,
                         23 => EOSType.MacOS1023,
-                        _ => EOSType.Macos1015, // Catalina
+                        _ => EOSType.MacOS1015, // Catalina
                     },
                     11 when ver.Minor == 0 => EOSType.MacOS11, // Big Sur
-                    11 => EOSType.MacOS111,
+                    11 => EOSType.MacOS11_1,
                     12 => EOSType.MacOS12, // Monterey
                     13 => EOSType.MacOS13, // Ventura
                     14 => EOSType.MacOS14, // Sonoma
@@ -127,7 +127,7 @@ namespace SteamKit2
                     _ => EOSType.MacOSUnknown,
                 },
 
-                _ => EOSType.Unknown,
+                _ => EOSType.OSUnknown,
             };
         }
     }
