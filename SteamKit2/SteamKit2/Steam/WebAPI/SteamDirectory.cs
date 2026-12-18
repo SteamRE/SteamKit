@@ -55,6 +55,11 @@ namespace SteamKit2
                 args[ "maxcount" ] = maxNumServers.Value.ToString( CultureInfo.InvariantCulture );
             }
 
+            if ( !configuration.ProtocolTypes.HasFlagsFast( ProtocolTypes.WebSocket ) )
+            {
+                args[ "cmtype" ] = "netfilter";
+            }
+
             cancellationToken.ThrowIfCancellationRequested();
 
             var response = await directory.CallAsync( HttpMethod.Get, "GetCMListForConnect", version: 1, args: args ).ConfigureAwait( false );
