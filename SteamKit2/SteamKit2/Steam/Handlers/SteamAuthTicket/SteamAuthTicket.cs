@@ -1,7 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Linq;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Threading.Tasks;
@@ -43,10 +42,11 @@ namespace SteamKit2
         private readonly Dictionary<uint, List<CMsgAuthTicket>> TicketsByGame = [];
         private readonly Lock TicketChangeLock = new();
         private static uint Sequence;
+        private uint MessageSequence;
+        private uint LastMessageSequenceFromServer;
 
-        // Per-CRC acknowledgement waiters. Steam correlates the auth-list ack by the ticket CRCs it
-        // currently considers active (CMsgClientAuthListAck.ticket_crc), which stays reliable - unlike
-        // the JobID, which Steam stopped echoing on repeated auth lists after its 2025-08 change (issue #1567).
+        // Per-CRC acknowledgement waiters correlated on CMsgClientAuthListAck.ticket_crc
+        // rather than TargetJobID (see #1567 / #1663).
         private readonly ConcurrentDictionary<uint, TaskCompletionSource<bool>> TicketAcks = new();
         private static readonly TimeSpan TicketAckTimeout = TimeSpan.FromSeconds( 10 );
 
@@ -60,7 +60,7 @@ namespace SteamKit2
                 { EMsg.ClientAuthListAck, HandleTicketAcknowledged },
                 { EMsg.ClientTicketAuthComplete, HandleTicketAuthComplete },
                 { EMsg.ClientGameConnectTokens, HandleGameConnectTokens },
-                { EMsg.ClientLogOff, HandleLogOffResponse }
+                { EMsg.ClientLoggedOff, HandleLogOffResponse }
             };
         }
 
@@ -96,7 +96,13 @@ namespace SteamKit2
 
             if ( appTicket.Result != EResult.OK ) throw new Exception( $"Failed to obtain app ownership ticket. Result: {appTicket.Result}. The user may not own the game or there was an error." );
 
-            if ( GameConnectTokens.TryDequeue( out var token ) )
+            byte[]? token;
+            lock ( TicketChangeLock )
+            {
+                GameConnectTokens.TryDequeue( out token );
+            }
+
+            if ( token != null )
             {
                 var authTicket = BuildAuthTicket( token, ticketType );
 
@@ -106,17 +112,13 @@ namespace SteamKit2
                     : Encoding.UTF8.GetBytes( $"str:{identity}\0" );
                 var crc = RegisterAndSendTicket( appid, authTicket, serverSecret );
 
-                // Wait for Steam to acknowledge this specific ticket by its CRC. Steam no longer reliably
-                // re-acks repeated auth lists, so a missing ack here is not a failure signal - the ticket is
-                // already submitted and is validated server-side via BeginAuthSession. Log the anomaly on
-                // timeout and return the ticket regardless (see issue #1567).
                 if ( !await WaitForTicketAck( crc ).ConfigureAwait( false ) )
                 {
-                    DebugLog.WriteLine( nameof( SteamAuthTicket ), $"Ticket CRC {crc} for app {appid} was not acknowledged by Steam within {TicketAckTimeout.TotalSeconds}s; returning it anyway as it validates server-side (see issue #1567)." );
+                    DebugLog.WriteLine( nameof( SteamAuthTicket ), $"Ticket CRC {crc} for app {appid} was not acknowledged by Steam within {TicketAckTimeout.TotalSeconds}s; returning it anyway." );
                 }
 
                 var tok = CombineTickets( authTicket, appTicket.Ticket, ticketType is TicketType.WebApiTicket );
-                return new TicketInfo( this, appid, tok );
+                return new TicketInfo( this, appid, tok, crc );
             }
             else
             {
@@ -126,15 +128,44 @@ namespace SteamKit2
 
         internal void CancelAuthTicket( TicketInfo authTicket )
         {
+            bool removed;
             lock ( TicketChangeLock )
             {
-                if ( TicketsByGame.TryGetValue( authTicket.AppID, out var tickets ) )
+                if ( !TicketsByGame.TryGetValue( authTicket.AppID, out var tickets ) )
                 {
-                    tickets.RemoveAll( x => x.ticket_crc == authTicket.TicketCRC );
+                    return;
+                }
+
+                removed = tickets.RemoveAll( x => x.ticket_crc == authTicket.TicketCRC ) > 0;
+                if ( tickets.Count == 0 )
+                {
+                    TicketsByGame.Remove( authTicket.AppID );
                 }
             }
 
-            SendTickets();
+            if ( removed )
+            {
+                SendTickets( forceAppId: authTicket.AppID );
+            }
+        }
+
+        internal void ClearState()
+        {
+            lock ( TicketChangeLock )
+            {
+                GameConnectTokens.Clear();
+                TicketsByGame.Clear();
+                MessageSequence = 0;
+                LastMessageSequenceFromServer = 0;
+            }
+
+            foreach ( var (crc, _) in TicketAcks )
+            {
+                if ( TicketAcks.TryRemove( crc, out var tcs ) )
+                {
+                    tcs.TrySetResult( false );
+                }
+            }
         }
 
         private static byte[] CombineTickets( byte[] authTicket, byte[] appTicket, bool padToWebApiSize )
@@ -234,16 +265,30 @@ namespace SteamKit2
                 TicketAcks.TryRemove( crc, out _ );
             }
         }
-        private void SendTickets()
+        private void SendTickets( uint? forceAppId = null )
         {
             var auth = new ClientMsgProtobuf<CMsgClientAuthList>( EMsg.ClientAuthList, SteamKitProtobuf.Model );
-            auth.Body.tokens_left = ( uint )GameConnectTokens.Count;
 
             lock ( TicketChangeLock )
             {
-                auth.Body.app_ids.AddRange( TicketsByGame.Keys );
-                // Flatten dictionary into ticket list
-                auth.Body.tickets.AddRange( TicketsByGame.Values.SelectMany( x => x ) );
+                var prevSeq = Math.Max( MessageSequence, LastMessageSequenceFromServer );
+                MessageSequence = prevSeq + 1;
+
+                auth.Body.tokens_left = ( uint )GameConnectTokens.Count;
+                auth.Body.last_request_seq = prevSeq;
+                auth.Body.last_request_seq_from_server = LastMessageSequenceFromServer;
+                auth.Body.message_sequence = MessageSequence;
+
+                foreach ( var (appId, tickets) in TicketsByGame )
+                {
+                    auth.Body.app_ids.Add( appId );
+                    auth.Body.tickets.AddRange( tickets );
+                }
+
+                if ( forceAppId is > 0 && !TicketsByGame.ContainsKey( forceAppId.Value ) )
+                {
+                    auth.Body.app_ids.Add( forceAppId.Value );
+                }
             }
 
             auth.SourceJobID = Client.GetNextJobID();
@@ -267,29 +312,48 @@ namespace SteamKit2
         #region ClientMsg Handlers
         private void HandleLogOffResponse( IPacketMsg packetMsg )
         {
-            // Clear all game connect tokens on client log off
-            GameConnectTokens.Clear();
+            ClearState();
         }
         private void HandleGameConnectTokens( IPacketMsg packetMsg )
         {
             var body = new ClientMsgProtobuf<CMsgClientGameConnectTokens>( packetMsg, SteamKitProtobuf.Model ).Body;
 
-            // Add tokens
-            foreach ( var tok in body.tokens )
+            lock ( TicketChangeLock )
             {
-                GameConnectTokens.Enqueue( tok );
-            }
+                // Add tokens
+                foreach ( var tok in body.tokens )
+                {
+                    GameConnectTokens.Enqueue( tok );
+                }
 
-            // Keep only required amount, discard old entries
-            while ( GameConnectTokens.Count > body.max_tokens_to_keep )
-            {
-                GameConnectTokens.TryDequeue( out _ );
+                // Keep only required amount, discard old entries
+                while ( GameConnectTokens.Count > body.max_tokens_to_keep )
+                {
+                    GameConnectTokens.TryDequeue( out _ );
+                }
             }
         }
         private void HandleTicketAuthComplete( IPacketMsg packetMsg )
         {
             // Ticket successfully used to authorize user
             var complete = new ClientMsgProtobuf<CMsgClientTicketAuthComplete>( packetMsg, SteamKitProtobuf.Model );
+
+            if ( complete.Body.eauth_session_response != ( uint )EAuthSessionResponse.OK )
+            {
+                var appId = new GameID( complete.Body.game_id ).AppID;
+                lock ( TicketChangeLock )
+                {
+                    if ( TicketsByGame.TryGetValue( appId, out var tickets ) )
+                    {
+                        tickets.RemoveAll( x => x.ticket_crc == complete.Body.ticket_crc );
+                        if ( tickets.Count == 0 )
+                        {
+                            TicketsByGame.Remove( appId );
+                        }
+                    }
+                }
+            }
+
             var inUse = new TicketAuthCompleteCallback( complete.TargetJobID, complete.Body );
             Client.PostCallback( inUse );
         }
@@ -298,8 +362,14 @@ namespace SteamKit2
             // Ticket acknowledged as valid by Steam
             var authAck = new ClientMsgProtobuf<CMsgClientAuthListAck>( packetMsg, SteamKitProtobuf.Model );
 
-            // Complete per-CRC ack waiters: correlate on the acknowledged ticket CRCs rather than the JobID,
-            // which Steam stopped echoing on repeated auth lists after its 2025-08 change (see issue #1567).
+            lock ( TicketChangeLock )
+            {
+                if ( authAck.Body.message_sequence > LastMessageSequenceFromServer )
+                {
+                    LastMessageSequenceFromServer = authAck.Body.message_sequence;
+                }
+            }
+
             foreach ( var crc in authAck.Body.ticket_crc )
             {
                 if ( TicketAcks.TryGetValue( crc, out var tcs ) )
