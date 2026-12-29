@@ -57,6 +57,39 @@ public class SteamClientWebSocketFacts
         Assert.False( fixture.Client.IsConnected );
     }
 
+    [Fact]
+    public async Task DisconnectDuringServerCloseReleasesConnection()
+    {
+        using var fixture = new Fixture();
+        var server = await fixture.ConnectAsync();
+
+        await server.CloseOutputAsync( WebSocketCloseStatus.NormalClosure, null, TestContext.Current.CancellationToken );
+        await Task.Delay( 200, TestContext.Current.CancellationToken );
+        Assert.True( fixture.Client.IsConnected, "teardown already finished, race window missed" );
+
+        fixture.Client.Disconnect();
+
+        Assert.False( fixture.Client.IsConnected );
+        await fixture.WaitForCallbackAsync<SteamClient.DisconnectedCallback>();
+    }
+
+    [Fact]
+    public async Task ReconnectDuringServerCloseKeepsNewConnection()
+    {
+        using var fixture = new Fixture();
+        var server = await fixture.ConnectAsync();
+
+        await server.CloseOutputAsync( WebSocketCloseStatus.NormalClosure, null, TestContext.Current.CancellationToken );
+        await Task.Delay( 200, TestContext.Current.CancellationToken );
+
+        fixture.Client.Disconnect();
+        await fixture.ConnectAsync();
+
+        await Task.Delay( 2000, TestContext.Current.CancellationToken );
+
+        Assert.True( fixture.Client.IsConnected, "the old connection's teardown released the new connection" );
+    }
+
     sealed class BlockingHandler : ClientMsgHandler
     {
         readonly TaskCompletionSource dispatching;

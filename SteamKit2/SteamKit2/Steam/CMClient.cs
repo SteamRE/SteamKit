@@ -261,8 +261,12 @@ namespace SteamKit2.Internal
                 // though it's ugly, we want to wait for the completion of this task and keep hold of the lock
                 connectionSetupTaskToWait?.GetAwaiter().GetResult();
 
-                // Connection implementations are required to issue the Disconnected callback before Disconnect() returns
-                connection?.Disconnect( userInitiated );
+                if ( connection is { } currentConnection )
+                {
+                    currentConnection.Disconnect( userInitiated );
+                    Disconnected( currentConnection, new DisconnectedEventArgs( userInitiated ) );
+                }
+
                 DebugLog.Assert( connection == null, nameof( CMClient ), "Connection was not released in disconnect." );
             }
         }
@@ -471,8 +475,8 @@ namespace SteamKit2.Internal
 
         void Disconnected( object? sender, DisconnectedEventArgs e )
         {
-            var connectionRelease = Interlocked.Exchange( ref connection, null );
-            if ( connectionRelease == null )
+            var connectionRelease = (IConnection?)sender;
+            if ( connectionRelease is null || Interlocked.CompareExchange( ref connection, null, connectionRelease ) != connectionRelease )
             {
                 return;
             }
