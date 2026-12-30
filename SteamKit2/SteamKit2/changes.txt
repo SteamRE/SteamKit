@@ -1,5 +1,5 @@
 ------------------------------------------------------------------------------
-v 4.0.0			December 15 2026
+v 4.0.0			December 30 2026
 ------------------------------------------------------------------------------
 
 * Added native AOT and trimming support with compile-time protobuf-net models (`SteamKitProtobuf.Model`, `UnifiedService.Model`).
@@ -20,6 +20,7 @@ v 4.0.0			December 15 2026
 * Fixed handling of short or undecryptable encrypted packets, and ignored packets received after disconnect.
 * Ignored stale events from released connections in `CMClient`.
 * Fixed WebSocket teardown throwing and leaving stale connection state.
+* Fixed race conditions in WebSocket teardown.
 * Updated dependencies.
 
 BREAKING CHANGES
