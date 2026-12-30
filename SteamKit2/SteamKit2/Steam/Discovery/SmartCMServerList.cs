@@ -63,14 +63,6 @@ namespace SteamKit2.Discovery
         /// </remarks>
         public static string DefaultServerWebsocket { get; set; } = "cmp1-sea1.steamserver.net:443";
 
-        /// <summary>
-        /// The default fallback TCP/UDP server to attempt connecting to if fetching server list through other means fails.
-        /// </summary>
-        /// <remarks>
-        /// If the default server set here no longer works, please create a pull request to update it.
-        /// </remarks>
-        public static string DefaultServerNetfilter { get; set; } = "ext1-sea1.steamserver.net:27017";
-
         readonly SteamConfiguration configuration;
 
         Task? listTask;
@@ -156,7 +148,9 @@ namespace SteamKit2.Discovery
             }
 
             IEnumerable<ServerRecord> serverList = await configuration.ServerListProvider.FetchServerListAsync().ConfigureAwait( false );
-            IReadOnlyCollection<ServerRecord> endpointList = serverList.ToList();
+
+            // Ignore older/cached TCP+UDP-only servers, which are no longer supported nor reachable.
+            IReadOnlyCollection<ServerRecord> endpointList = [ .. serverList.Where( static record => record.ProtocolTypes.HasFlag( ProtocolTypes.WebSocket ) ) ];
 
             // Provider server list is fresh enough and it provided servers
             if ( endpointList.Count > 0 )
@@ -194,7 +188,6 @@ namespace SteamKit2.Discovery
             endpointList =
             [
                 ServerRecord.CreateWebSocketServer( DefaultServerWebsocket ),
-                ServerRecord.CreateDnsSocketServer( DefaultServerNetfilter ),
             ];
 
             ReplaceList( endpointList, writeProvider: false, DateTime.MinValue );
@@ -260,11 +253,19 @@ namespace SteamKit2.Discovery
 
         void AddCore( ServerRecord endPoint )
         {
-            foreach ( var protocolType in endPoint.ProtocolTypes.GetFlags() )
+            if ( !endPoint.ProtocolTypes.HasFlag( ProtocolTypes.WebSocket ) )
             {
-                var info = new ServerInfo( endPoint, protocolType );
-                servers.Add( info );
+                DebugWrite( $"Ignoring server '{endPoint.EndPoint}' with unsupported protocol(s) '{endPoint.ProtocolTypes}'.");
+                return;
             }
+
+            if ( endPoint.ProtocolTypes != ProtocolTypes.WebSocket )
+            {
+                DebugWrite( $"Using server '{endPoint.EndPoint}' with unsupported protocol(s) '{endPoint.ProtocolTypes & ~ProtocolTypes.WebSocket}' as a websocket-only server.");
+            }
+
+            var info = new ServerInfo( endPoint, ProtocolTypes.WebSocket );
+            servers.Add( info );
         }
 
         /// <summary>
@@ -292,7 +293,7 @@ namespace SteamKit2.Discovery
 
                 if ( quality == ServerQuality.Good )
                 {
-                    serverInfos = servers.Where( x => x.Record.EndPoint.Equals( endPoint ) && x.Protocol.HasFlagsFast( protocolTypes ) ).ToArray();
+                    serverInfos = servers.Where( x => x.Record.EndPoint.Equals( endPoint ) && x.Protocol.HasAnyFlags( protocolTypes ) ).ToArray();
                 }
                 else
                 {
@@ -353,7 +354,7 @@ namespace SteamKit2.Discovery
                 ResetOldScores();
 
                 var result = servers
-                    .Where( o => o.Protocol.HasFlagsFast( supportedProtocolTypes ) )
+                    .Where( o => o.Protocol.HasAnyFlags( supportedProtocolTypes ) )
                     .MinBy( static s => s.LastBadConnectionTimeUtc.GetValueOrDefault() );
 
                 if ( result == null )

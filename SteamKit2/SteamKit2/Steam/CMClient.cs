@@ -144,7 +144,7 @@ namespace SteamKit2.Internal
             Configuration = configuration ?? throw new ArgumentNullException( nameof( configuration ) );
 
             ArgumentNullException.ThrowIfNull( identifier );
-            if ( identifier.Length == 0 ) throw new ArgumentException( "Identifer must not be empty.", nameof( identifier ) );
+            if ( identifier.Length == 0 ) throw new ArgumentException( "Identifier must not be empty.", nameof( identifier ) );
 
             ID = identifier;
 
@@ -161,7 +161,7 @@ namespace SteamKit2.Internal
         /// If the server that SteamKit attempts to connect to is down, a <see cref="SteamClient.DisconnectedCallback"/>
         /// will be posted instead.
         /// SteamKit will not attempt to reconnect to Steam, you must handle this callback and call Connect again
-        /// preferrably after a short delay.
+        /// preferably after a short delay.
         /// </summary>
         /// <param name="cmServer">
         /// The <see cref="IPEndPoint"/> of the CM server to connect to.
@@ -414,17 +414,9 @@ namespace SteamKit2.Internal
 
         IConnection CreateConnection( ProtocolTypes protocol )
         {
-            if ( protocol.HasFlagsFast( ProtocolTypes.WebSocket ) )
+            if ( protocol.HasFlag( ProtocolTypes.WebSocket ) )
             {
                 return new WebSocketConnection( this, Configuration.HttpClientFactory( HttpClientPurpose.CMWebSocket ) );
-            }
-            else if ( protocol.HasFlagsFast( ProtocolTypes.Tcp ) )
-            {
-                return new EnvelopeEncryptedConnection( new TcpConnection( this ), Universe, this, DebugNetworkListener );
-            }
-            else if ( protocol.HasFlagsFast( ProtocolTypes.Udp ) )
-            {
-                return new EnvelopeEncryptedConnection( new UdpConnection( this ), Universe, this, DebugNetworkListener );
             }
 
             throw new ArgumentOutOfRangeException( nameof( protocol ), protocol, "Protocol bitmask has no supported protocols set." );

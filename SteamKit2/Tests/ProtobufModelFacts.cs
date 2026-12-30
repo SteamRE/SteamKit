@@ -21,9 +21,8 @@ namespace Tests
         {
             var endpoints = new List<ServerRecord>
             {
-                ServerRecord.CreateSocketServer( new IPEndPoint( IPAddress.Loopback, 27017 ) ),
                 ServerRecord.CreateWebSocketServer( "cmp1-fra1.steamserver.net:443" ),
-                ServerRecord.CreateServer( "example.com", 27030, ProtocolTypes.Udp ),
+                ServerRecord.CreateServer( "example.com", 27030, ProtocolTypes.WebSocket ),
             };
 
             var entries = endpoints.Select( endpoint => new BasicServerListProto

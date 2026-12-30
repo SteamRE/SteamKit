@@ -31,7 +31,7 @@ namespace Tests
         [Fact]
         public void DifferentProtocolsAreNotEqual()
         {
-            var l = ServerRecord.CreateServer("host", 1, ProtocolTypes.Tcp);
+            var l = ServerRecord.CreateServer("host", 1, default(ProtocolTypes));
             var r = ServerRecord.CreateServer("host", 1, ProtocolTypes.WebSocket);
 
             Assert.True(l != r);
@@ -45,8 +45,8 @@ namespace Tests
         [Fact]
         public void DifferentEndPointsAreNotEqual()
         {
-            var l = ServerRecord.CreateServer("host", 1, ProtocolTypes.Tcp);
-            var r = ServerRecord.CreateServer("host", 2, ProtocolTypes.Tcp);
+            var l = ServerRecord.CreateServer("host", 1, ProtocolTypes.WebSocket);
+            var r = ServerRecord.CreateServer("host", 2, ProtocolTypes.WebSocket);
 
             Assert.True(l != r);
             Assert.True(r != l);
@@ -59,7 +59,7 @@ namespace Tests
         [Fact]
         public void DifferentEndPointsAndProtocolsAreNotEqual()
         {
-            var l = ServerRecord.CreateServer("host", 1, ProtocolTypes.Tcp);
+            var l = ServerRecord.CreateServer("host", 1, default);
             var r = ServerRecord.CreateServer("host", 2, ProtocolTypes.WebSocket);
 
             Assert.True(l != r);
@@ -73,8 +73,8 @@ namespace Tests
         [Fact]
         public void SameEndPointsAndProtocolsAreEqual()
         {
-            var l = ServerRecord.CreateServer("host", 1, ProtocolTypes.Tcp);
-            var r = ServerRecord.CreateServer("host", 1, ProtocolTypes.Tcp);
+            var l = ServerRecord.CreateServer("host", 1, ProtocolTypes.WebSocket);
+            var r = ServerRecord.CreateServer("host", 1, ProtocolTypes.WebSocket);
 
             Assert.False(l != r);
             Assert.False(r != l);
@@ -84,39 +84,6 @@ namespace Tests
             Assert.True(r.Equals(l));
 
             Assert.Equal(l.GetHashCode(), r.GetHashCode());
-        }
-
-        [Fact]
-        public void CanTryCreateSocketServer()
-        {
-            Assert.True(ServerRecord.TryCreateSocketServer("127.0.0.1:1234", out var record));
-            Assert.NotNull(record);
-            Assert.Equal(new IPEndPoint(IPAddress.Loopback, 1234), record.EndPoint);
-            Assert.Equal(ProtocolTypes.Tcp | ProtocolTypes.Udp, record.ProtocolTypes);
-
-            Assert.True(ServerRecord.TryCreateSocketServer("192.168.0.1:5678", out record));
-            Assert.NotNull(record);
-            Assert.Equal(new IPEndPoint(IPAddress.Parse("192.168.0.1"), 5678), record.EndPoint);
-            Assert.Equal(ProtocolTypes.Tcp | ProtocolTypes.Udp, record.ProtocolTypes);
-        }
-
-        [Fact]
-        public void CannotTryCreateSocketServer()
-        {
-            Assert.False(ServerRecord.TryCreateSocketServer("127.0.0.1", out var record));
-            Assert.Null(record);
-
-            Assert.False(ServerRecord.TryCreateSocketServer("127.0.0.1:123456789", out record));
-            Assert.Null(record);
-
-            Assert.False(ServerRecord.TryCreateSocketServer("127.0.0.1:-1234", out record));
-            Assert.Null(record);
-
-            Assert.False(ServerRecord.TryCreateSocketServer("127.0.0.1:notanint", out record));
-            Assert.Null(record);
-
-            Assert.False(ServerRecord.TryCreateSocketServer("volvopls.valvesoftware.com:1234", out record));
-            Assert.Null(record);
         }
     }
 }

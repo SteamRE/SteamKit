@@ -25,12 +25,6 @@ namespace SteamKit2.Internal
         /// Gets or sets the protocols supported by the server.
         /// </summary>
         [ProtoMember(3)]
-        public ProtocolTypes Protocols
-        {
-            get => protocolTypes ?? (ProtocolTypes.Tcp | ProtocolTypes.Udp);
-            set => protocolTypes = value;
-        }
-
-        ProtocolTypes? protocolTypes;
+        public ProtocolTypes Protocols { get; set; }
     }
 }
