@@ -1,17 +1,18 @@
 ﻿using SteamKit2;
+using SteamKit2.Authentication;
 using SteamKit2.Discovery;
 using System;
 using System.IO;
 
 //
-// Sample 7: ServerList
+// Sample 003: ServerList
 //
 // this sample will give an example of how the server list can be used to
 // optimize your chance of a successful connection.
 
 if ( args.Length < 2 )
 {
-    Console.WriteLine( "Sample7: No username and password specified!" );
+    Console.WriteLine( "Sample 003: No username and password specified!" );
     return;
 }
 
@@ -78,14 +79,26 @@ while ( isRunning )
     manager.RunWaitCallbacks( TimeSpan.FromSeconds( 1 ) );
 }
 
-void OnConnected( SteamClient.ConnectedCallback callback )
+async void OnConnected( SteamClient.ConnectedCallback callback )
 {
     Console.WriteLine( "Connected to Steam! Logging in '{0}'...", user );
 
-    steamUser.LogOn( new SteamUser.LogOnDetails
+    // begin authenticating via credentials, this will ask for a Steam Guard code on the console if the account needs one
+    // see 000_Authentication for a detailed explanation of this flow
+    var authSession = await steamClient.Authentication.BeginAuthSessionViaCredentialsAsync( new AuthSessionDetails
     {
         Username = user,
         Password = pass,
+        Authenticator = new UserConsoleAuthenticator(),
+    } );
+
+    var pollResponse = await authSession.PollingWaitForResultAsync();
+
+    // note that the refresh token is what we log on with
+    steamUser.LogOn( new SteamUser.LogOnDetails
+    {
+        Username = pollResponse.AccountName,
+        AccessToken = pollResponse.RefreshToken,
     } );
 }
 
@@ -100,18 +113,6 @@ void OnLoggedOn( SteamUser.LoggedOnCallback callback )
 {
     if ( callback.Result != EResult.OK )
     {
-        if ( callback.Result == EResult.AccountLogonDenied )
-        {
-            // if we receive AccountLogonDenied or one of its flavors (AccountLogonDeniedNoMailSent, etc)
-            // then the account we're logging into is SteamGuard protected
-            // see sample 5 for how SteamGuard can be handled
-
-            Console.WriteLine( "Unable to logon to Steam: This account is SteamGuard protected." );
-
-            isRunning = false;
-            return;
-        }
-
         Console.WriteLine( "Unable to logon to Steam: {0} / {1}", callback.Result, callback.ExtendedResult );
 
         isRunning = false;

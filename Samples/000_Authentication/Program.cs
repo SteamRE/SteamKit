@@ -5,9 +5,23 @@ using System.Text.Json.Serialization;
 using SteamKit2;
 using SteamKit2.Authentication;
 
+//
+// Sample 000: Authentication
+//
+// the first act of business before being able to use steamkit2's features is to
+// logon to the steam network
+//
+// interaction with steamkit is done through client message handlers (such as SteamUser), and the
+// results come back through a callback queue controlled by a SteamClient instance
+//
+// your code must create a CallbackManager and subscribe to the callbacks it is interested in.
+// Subscribe<T> maps a specific callback type to a function, and the CallbackManager routes the
+// callback objects to those functions whenever you run it, see the callback handling loop below
+//
+
 if ( args.Length < 2 )
 {
-    Console.Error.WriteLine( "Sample1a: No username and password specified!" );
+    Console.Error.WriteLine( "Sample 000: No username and password specified!" );
     return;
 }
 

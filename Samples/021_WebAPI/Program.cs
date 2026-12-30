@@ -4,7 +4,7 @@ using System.Net.Http;
 using SteamKit2;
 
 //
-// Sample 6: WebAPI
+// Sample 021: WebAPI
 //
 // this sample will give an example of how the WebAPI utilities can be used to
 // interact with the Steam Web APIs
