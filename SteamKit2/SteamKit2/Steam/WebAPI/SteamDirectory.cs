@@ -82,7 +82,8 @@ namespace SteamKit2
                 var record = child[ "type" ].Value switch
                 {
                     "websockets" => ServerRecord.CreateWebSocketServer( endpoint ),
-                    // TODO: There's also "china" type which uses websocket
+                    // "netfilter" used to refer to the old TCP/UDP Steam3 protocol.
+                    // TODO: There's also "china" type which uses websocket.
                     _ => null,
                 };
 
