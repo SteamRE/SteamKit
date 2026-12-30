@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Threading;
 
 using SteamKit2;
+using SteamKit2.Authentication;
 using SteamKit2.Internal; // brings in our protobuf client messages
 using SteamKit2.GC; // brings in the GC related classes
 using SteamKit2.GC.Dota.Internal; // brings in dota specific protobuf messages
@@ -74,15 +75,27 @@ class DotaClient
 
 
     // called when the client successfully (or unsuccessfully) connects to steam
-    void OnConnected( SteamClient.ConnectedCallback callback )
+    async void OnConnected( SteamClient.ConnectedCallback callback )
     {
         Console.WriteLine( "Connected! Logging '{0}' into Steam...", userName );
 
         // we've successfully connected, so now attempt to logon
-        user.LogOn( new SteamUser.LogOnDetails
+        // begin authenticating via credentials, this will ask for a Steam Guard code on the console if the account needs one
+        // see 000_Authentication for a detailed explanation of this flow
+        var authSession = await client.Authentication.BeginAuthSessionViaCredentialsAsync( new AuthSessionDetails
         {
             Username = userName,
             Password = password,
+            Authenticator = new UserConsoleAuthenticator(),
+        } );
+
+        var pollResponse = await authSession.PollingWaitForResultAsync();
+
+        // note that the refresh token is what we log on with
+        user.LogOn( new SteamUser.LogOnDetails
+        {
+            Username = pollResponse.AccountName,
+            AccessToken = pollResponse.RefreshToken,
         } );
     }
 
@@ -91,10 +104,6 @@ class DotaClient
     {
         if ( callback.Result != EResult.OK )
         {
-            // logon failed (password incorrect, steamguard enabled, etc)
-            // an EResult of AccountLogonDenied means the account has SteamGuard enabled and an email containing the authcode was sent
-            // in that case, you would get the auth code from the email and provide it in the LogOnDetails
-
             Console.WriteLine( "Unable to logon to Steam: {0}", callback.Result );
 
             gotMatch = true; // we didn't actually get the match details, but we need to jump out of the callback loop

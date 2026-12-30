@@ -21,8 +21,6 @@
     <Project Path="Samples/001_AuthenticationWithQrCode/001_AuthenticationWithQrCode.csproj" />
     <Project Path="Samples/002_WebCookie/002_WebCookie.csproj" />
     <Project Path="Samples/003_ServerList/003_ServerList.csproj" />
-    <Project Path="Samples/004_LegacyLogin/004_LegacyLogin.csproj" />
-    <Project Path="Samples/005_LegacySteamGuard/005_LegacySteamGuard.csproj" />
     <Project Path="Samples/010_Extending/010_Extending.csproj" />
     <Project Path="Samples/011_DebugLog/011_DebugLog.csproj" />
     <Project Path="Samples/012_AsyncJobs/012_AsyncJobs.csproj" />

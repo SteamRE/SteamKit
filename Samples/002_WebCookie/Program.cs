@@ -5,7 +5,7 @@ using SteamKit2.Authentication;
 
 if ( args.Length < 2 )
 {
-    Console.Error.WriteLine( "Sample1a: No username and password specified!" );
+    Console.Error.WriteLine( "Sample 002: No username and password specified!" );
     return;
 }
 
