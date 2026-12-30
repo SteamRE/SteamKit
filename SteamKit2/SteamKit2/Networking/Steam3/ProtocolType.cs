@@ -5,7 +5,6 @@
 
 
 using System;
-using System.Collections.Generic;
 
 namespace SteamKit2
 {
@@ -18,11 +17,13 @@ namespace SteamKit2
         /// <summary>
         /// TCP
         /// </summary>
+        [Obsolete("Steam stopped serving its TCP protocol in December 2026.")]
         Tcp = 1 << 0,
 
         /// <summary>
         /// UDP
         /// </summary>
+        [Obsolete("Steam stopped serving its UDP protocol in December 2026.")]
         Udp = 1 << 1,
 
         /// <summary>
@@ -33,31 +34,6 @@ namespace SteamKit2
         /// <summary>
         /// All available protocol types
         /// </summary>
-        All = Tcp | Udp | WebSocket
-    }
-
-    static class ProtocolTypesExtensions
-    {
-        public static bool HasFlagsFast(this ProtocolTypes self, ProtocolTypes flags)
-            => (self & flags) > 0;
-
-        internal static IEnumerable<ProtocolTypes> GetFlags(this ProtocolTypes self)
-        {
-            if (self.HasFlagsFast(ProtocolTypes.Tcp))
-            {
-                yield return ProtocolTypes.Tcp;
-            }
-
-            if (self.HasFlagsFast(ProtocolTypes.Udp))
-            {
-                yield return ProtocolTypes.Udp;
-            }
-
-            if (self.HasFlagsFast(ProtocolTypes.WebSocket))
-            {
-                yield return ProtocolTypes.WebSocket;
-            }
-
-        }
+        All = WebSocket
     }
 }

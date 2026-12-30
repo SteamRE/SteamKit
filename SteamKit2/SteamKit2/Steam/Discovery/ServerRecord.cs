@@ -1,5 +1,4 @@
 ﻿using System;
-using System.Diagnostics.CodeAnalysis;
 using System.Net;
 
 namespace SteamKit2.Discovery
@@ -59,40 +58,6 @@ namespace SteamKit2.Discovery
 
             return new ServerRecord(new DnsEndPoint(host, port), protocolTypes);
         }
-
-        /// <summary>
-        /// Creates a Socket server given an IP endpoint.
-        /// </summary>
-        /// <param name="endPoint">The IP address and port of the server.</param>
-        /// <returns>A new <see cref="ServerRecord"/> instance</returns>
-        public static ServerRecord CreateSocketServer(IPEndPoint endPoint)
-            => new(endPoint, ProtocolTypes.Tcp | ProtocolTypes.Udp);
-
-        /// <summary>
-        /// Creates a Socket server given an IP endpoint.
-        /// </summary>
-        /// <param name="address">The IP address and port of the server, as a string.</param>
-        /// <param name="serverRecord">A new <see cref="ServerRecord"/>, if the address was able to be parsed. <c>null</c> otherwise.</param>
-        /// <returns><c>true</c> if the address was able to be parsed, <c>false</c> otherwise.</returns>
-        public static bool TryCreateSocketServer(string address, [NotNullWhen(true)] out ServerRecord? serverRecord)
-        {
-            if (!NetHelpers.TryParseIPEndPoint(address, out var endPoint))
-            {
-                serverRecord = default;
-                return false;
-            }
-
-            serverRecord = new ServerRecord(endPoint, ProtocolTypes.Tcp | ProtocolTypes.Udp);
-            return true;
-        }
-
-        /// <summary>
-        /// Creates a Socket server given an address in the form of "hostname:port".
-        /// </summary>
-        /// <param name="address">The name and port of the server</param>
-        /// <returns>A new <see cref="ServerRecord"/> instance</returns>
-        public static ServerRecord CreateDnsSocketServer(string address)
-            => CreateServerFromDns(address, ProtocolTypes.Tcp | ProtocolTypes.Udp);
 
         /// <summary>
         /// Creates a WebSocket server given an address in the form of "hostname:port".

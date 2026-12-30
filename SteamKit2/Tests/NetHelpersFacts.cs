@@ -57,16 +57,6 @@ namespace Tests
                 0x0D, 0xF0, 0xAD, 1 ^ 0xBA
             ], NetHelpers.GetMsgIPAddress( IPAddress.IPv6Loopback ).ObfuscatePrivateIP().v6 );
         }
-
-        [Fact]
-        public void TryParseIPEndPoint()
-        {
-            Assert.True( NetHelpers.TryParseIPEndPoint( "127.0.0.1:1337", out var parsedIp ) );
-            Assert.Equal( new IPEndPoint( IPAddress.Loopback, 1337 ), parsedIp );
-
-            Assert.True( NetHelpers.TryParseIPEndPoint( "[::1]:1337", out var parsedIpv6 ) );
-            Assert.Equal( new IPEndPoint( IPAddress.IPv6Loopback, 1337 ), parsedIpv6 );
-        }
     }
 #endif
 }

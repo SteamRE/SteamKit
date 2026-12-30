@@ -24,8 +24,14 @@ v 4.0.0			December 15 2026
 
 BREAKING CHANGES
 * Dropped .NET 8 support.
+* Removed TCP and UDP "netfilter" connections as Steam no longer serves them. Only WebSocket connections are supported now.
+  * `ProtocolTypes.Tcp` and `ProtocolTypes.Udp` are obsolete, and `ProtocolTypes.All` is now only `WebSocket`.
+  * The default `SteamConfiguration.ProtocolTypes` is now `WebSocket`.
+  * Removed `ServerRecord.CreateSocketServer`, `ServerRecord.TryCreateSocketServer` and `ServerRecord.CreateDnsSocketServer`.
+  * Removed `SmartCMServerList.DefaultServerNetfilter`.
 * Removed `dynamic` support from `WebAPI.Interface` and `WebAPI.AsyncInterface`, use `Call`, `CallAsync` or `CallProtobufAsync` instead.
 * `ILogContext.LogDebug`, `CMClient.LogDebug` and `DebugLog.WriteLine` now take `params ReadOnlySpan<object?>`.
+* Removed `KeyDictionary`.
 
 ------------------------------------------------------------------------------
 v 3.5.0			October 19 2026

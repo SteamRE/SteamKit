@@ -7,7 +7,6 @@
 
 using System;
 using System.Buffers.Binary;
-using System.Diagnostics.CodeAnalysis;
 using System.Net;
 using System.Net.Sockets;
 using SteamKit2.Internal;
@@ -101,22 +100,6 @@ namespace SteamKit2
             }
 
             return localIp;
-        }
-
-        public static bool TryParseIPEndPoint( string stringValue, [NotNullWhen( true )] out IPEndPoint? endPoint )
-        {
-            if ( !IPEndPoint.TryParse( stringValue, out endPoint ) )
-            {
-                return false;
-            }
-
-            if ( endPoint.Port == 0 )
-            {
-                endPoint = null;
-                return false;
-            }
-
-            return true;
         }
 
         public static string ExtractEndpointHost( EndPoint endPoint )

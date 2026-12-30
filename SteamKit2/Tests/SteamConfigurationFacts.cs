@@ -81,7 +81,7 @@ namespace Tests
         [Fact]
         public void DefaultProtocols()
         {
-            Assert.Equal(ProtocolTypes.Tcp | ProtocolTypes.WebSocket, configuration.ProtocolTypes);
+            Assert.Equal(ProtocolTypes.WebSocket, configuration.ProtocolTypes);
         }
 
         [Fact]
@@ -114,7 +114,7 @@ namespace Tests
                  .WithDefaultPersonaStateFlags(EClientPersonaStateFlag.SourceID)
                  .WithHttpClientFactory((purpose) => { var c = new HttpClient(); c.DefaultRequestHeaders.Add("X-SteamKit-Tests", "true"); return c; })
                  .WithMachineInfoProvider(new CustomMachineInfoProvider())
-                 .WithProtocolTypes(ProtocolTypes.WebSocket | ProtocolTypes.Udp)
+                 .WithProtocolTypes((ProtocolTypes)123)
                  .WithServerListProvider(new CustomServerListProvider())
                  .WithUniverse(EUniverse.Internal)
                  .WithWebAPIBaseAddress(new Uri("http://foo.bar.com/api/"))
@@ -176,7 +176,7 @@ namespace Tests
         [Fact]
         public void ProtocolsAreConfigured()
         {
-            Assert.Equal(ProtocolTypes.WebSocket | ProtocolTypes.Udp, configuration.ProtocolTypes);
+            Assert.Equal((ProtocolTypes)123, configuration.ProtocolTypes);
         }
 
         [Fact]

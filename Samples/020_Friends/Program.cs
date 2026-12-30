@@ -20,8 +20,7 @@ var user = args[ 0 ];
 var pass = args[ 1 ];
 
 // create our steamclient instance
-var configuration = SteamConfiguration.Create( b => b.WithProtocolTypes( ProtocolTypes.Tcp ) );
-var steamClient = new SteamClient( configuration );
+var steamClient = new SteamClient();
 // create the callback manager which will route callbacks to function calls
 var manager = new CallbackManager( steamClient );
 
