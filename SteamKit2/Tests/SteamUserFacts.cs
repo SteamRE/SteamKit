@@ -12,7 +12,7 @@ namespace Tests
             Handler.LogOn(new SteamUser.LogOnDetails
             {
                 Username = "iamauser",
-                Password = "lamepassword"
+                AccessToken = "some.cool.jwt"
             });
 
             var callback = SteamClient.GetCallback( );
@@ -29,18 +29,6 @@ namespace Tests
             Assert.Throws<ArgumentNullException>(() =>
             {
                 Handler.LogOn(null);
-            });
-        }
-
-        [Fact]
-        public void LogOnThrowsExceptionIfUsernameNotProvided_OnlyPassword()
-        {
-            Assert.Throws<ArgumentException>(() =>
-            {
-                Handler.LogOn(new SteamUser.LogOnDetails
-                {
-                    Password = "def"
-                });
             });
         }
 
@@ -66,21 +54,6 @@ namespace Tests
                     Username = "abc"
                 });
             });
-        }
-
-        [Fact]
-        public void LogOnDoesNotThrowExceptionIfUserNameAndPasswordProvided()
-        {
-            var ex = Record.Exception(() =>
-            {
-                Handler.LogOn(new SteamUser.LogOnDetails
-                {
-                    Username = "abc",
-                    Password = "def"
-                });
-            });
-
-            Assert.Null( ex );
         }
 
         [Fact]

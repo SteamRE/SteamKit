@@ -64,11 +64,6 @@ namespace SteamKit2
             public SteamID? ClientSteamID { get; private set; }
 
             /// <summary>
-            /// Gets the email domain.
-            /// </summary>
-            public string? EmailDomain { get; private set; }
-
-            /// <summary>
             /// Gets the Steam2 CellID.
             /// </summary>
             public uint CellID { get; private set; }
@@ -138,8 +133,6 @@ namespace SteamKit2
                 this.AccountFlags = ( EAccountFlags )resp.account_flags;
 
                 this.ClientSteamID = new SteamID( resp.client_supplied_steamid );
-
-                this.EmailDomain = resp.email_domain;
 
                 this.CellID = resp.cell_id;
                 this.CellIDPingThreshold = resp.cell_id_ping_threshold;

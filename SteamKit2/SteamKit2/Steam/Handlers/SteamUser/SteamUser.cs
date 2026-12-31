@@ -41,11 +41,6 @@ namespace SteamKit2
             /// </summary>
             /// <value>The username.</value>
             public string? Username { get; set; }
-            /// <summary>
-            /// Gets or sets the password.
-            /// </summary>
-            /// <value>The password.</value>
-            public string? Password { get; set; }
 
             /// <summary>
             /// Gets or sets the CellID.
@@ -65,16 +60,6 @@ namespace SteamKit2
             /// <value>The LoginID.</value>
             public uint? LoginID { get; set; }
 
-            /// <summary>
-            /// Gets or sets the Steam Guard auth code used to login. This is the code sent to the user's email.
-            /// </summary>
-            /// <value>The auth code.</value>
-            public string? AuthCode { get; set; }
-            /// <summary>
-            /// Gets or sets the 2-factor auth code used to login. This is the code that can be received from the authenticator apps.
-            /// </summary>
-            /// <value>The two factor auth code.</value>
-            public string? TwoFactorCode { get; set; }
             /// <summary>
             /// Gets or sets the 'Should Remember Password' flag. This is used in combination with the <see cref="AccessToken"/> for password-less login.
             /// Set this to true when <see cref="Authentication.AuthSessionDetails.IsPersistentSession"/> is set to true.
@@ -226,9 +211,9 @@ namespace SteamKit2
         {
             ArgumentNullException.ThrowIfNull( details );
 
-            if ( string.IsNullOrEmpty( details.Username ) || ( string.IsNullOrEmpty( details.Password ) && string.IsNullOrEmpty( details.AccessToken ) ) )
+            if ( string.IsNullOrEmpty( details.Username ) || string.IsNullOrEmpty( details.AccessToken ) )
             {
-                throw new ArgumentException( "LogOn requires a username and password or access token to be set in 'details'." );
+                throw new ArgumentException( "LogOn requires a username and access token to be set in 'details'." );
             }
 
             if ( !this.Client.IsConnected )
@@ -264,7 +249,6 @@ namespace SteamKit2
             logon.ProtoHeader.steamid = steamId.ConvertToUInt64();
 
             logon.Body.account_name = details.Username;
-            logon.Body.password = details.Password;
             logon.Body.should_remember_password = details.ShouldRememberPassword;
 
             logon.Body.protocol_version = MsgClientLogon.CurrentProtocol;
@@ -294,10 +278,6 @@ namespace SteamKit2
             {
                 logon.Body.gaming_device_type = ( uint )details.GamingDeviceType;
             }
-
-            // steam guard 
-            logon.Body.auth_code = details.AuthCode;
-            logon.Body.two_factor_code = details.TwoFactorCode;
 
             logon.Body.access_token = details.AccessToken;
 
