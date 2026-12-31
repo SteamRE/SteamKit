@@ -377,6 +377,7 @@ namespace SteamKit2
         void ClearHandlerCaches()
         {
             GetHandler<SteamMatchmaking>()?.ClearLobbyCache();
+            GetHandler<SteamAuthTicket>()?.ClearState();
         }
 
         void HandleJobHeartbeat( IPacketMsg packetMsg )

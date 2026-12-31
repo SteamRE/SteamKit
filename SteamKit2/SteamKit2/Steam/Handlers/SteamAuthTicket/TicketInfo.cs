@@ -1,5 +1,5 @@
 ﻿using System;
-using System.IO.Hashing;
+using System.Threading;
 
 namespace SteamKit2
 {
@@ -20,12 +20,12 @@ namespace SteamKit2
             public byte[] Ticket { get; }
             internal uint TicketCRC { get; }
 
-            internal TicketInfo( SteamAuthTicket handler, uint appID, byte[] ticket )
+            internal TicketInfo( SteamAuthTicket handler, uint appID, byte[] ticket, uint ticketCRC )
             {
                 _handler = handler;
                 AppID = appID;
                 Ticket = ticket;
-                TicketCRC = Crc32.HashToUInt32( ticket );
+                TicketCRC = ticketCRC;
             }
 
             /// <summary>
@@ -33,11 +33,16 @@ namespace SteamKit2
             /// </summary>
             public void Dispose()
             {
-                _handler.CancelAuthTicket( this );
+                if ( Interlocked.Exchange( ref _disposed, 1 ) == 0 )
+                {
+                    _handler.CancelAuthTicket( this );
+                }
+
                 System.GC.SuppressFinalize( this );
             }
 
             private readonly SteamAuthTicket _handler;
+            private int _disposed;
         }
     }
 }
