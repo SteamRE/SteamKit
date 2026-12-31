@@ -744,7 +744,7 @@ namespace SteamKit2
                     WriteIndents( stream, indentLevel + 1 );
                     WriteString( stream, child.GetNameForSerialization(), true );
                     WriteString( stream, "\t\t" );
-                    WriteString( stream, EscapeText( child.Value ), true );
+                    WriteString( stream, child.Value, true );
                     WriteString( stream, "\n" );
                 }
             }
@@ -772,6 +772,11 @@ namespace SteamKit2
 
         static void WriteString( Stream stream, string str, bool quote = false )
         {
+            if ( quote )
+            {
+                str = EscapeText( str );
+            }
+
             byte[] bytes = Encoding.UTF8.GetBytes( ( quote ? "\"" : "" ) + str.Replace( "\"", "\\\"", StringComparison.Ordinal ) + ( quote ? "\"" : "" ) );
             stream.Write( bytes, 0, bytes.Length );
         }
