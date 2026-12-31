@@ -575,6 +575,25 @@ namespace Tests
         }
 
         [Fact]
+        public void TextRoundTripPreservesEscapesInKeyNames()
+        {
+            var root = new KeyValue( @"root\name" );
+            var child = new KeyValue( @"folder\test" );
+            child.Children.Add( new KeyValue( "key\\with\"quotes", @"value\name" ) );
+            root.Children.Add( child );
+
+            var parsed = KeyValue.LoadFromString( SaveToText( root ) );
+
+            Assert.NotNull( parsed );
+            Assert.Equal( root.Name, parsed.Name );
+            var section = Assert.Single( parsed.Children );
+            Assert.Equal( child.Name, section.Name );
+            var leaf = Assert.Single( section.Children );
+            Assert.Equal( child.Children[ 0 ].Name, leaf.Name );
+            Assert.Equal( child.Children[ 0 ].Value, leaf.Value );
+        }
+
+        [Fact]
         public void KeyValuesTextPreserveEmptyObjects()
         {
             var kv = new KeyValue( "key" );
